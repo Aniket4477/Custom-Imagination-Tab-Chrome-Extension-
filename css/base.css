@@ -1,0 +1,57 @@
+/* Reset and base theme variables */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  --text-light: #ffffff;
+  --text-muted: rgba(255, 255, 255, 0.72);
+  --surface-dark: rgba(28, 32, 39, 0.86);
+  --surface-dark-strong: rgba(20, 23, 29, 0.94);
+  --border-subtle: rgba(255, 255, 255, 0.14);
+  --accent: #4f9cf9;
+  --accent-hover: #6cb0ff;
+  --danger: #f26d6d;
+  --panel-width: 312px;
+  --guide-color: rgba(96, 179, 255, 0.9);
+  --outline-color: rgba(255, 255, 255, 0.78);
+  --outline-selected: #6cb0ff;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  color: var(--text-light);
+  background: #0d1626;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.hidden {
+  display: none !important;
+}

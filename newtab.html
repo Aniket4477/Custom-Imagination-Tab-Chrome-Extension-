@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Tab</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/stage.css">
+  <link rel="stylesheet" href="css/editor.css">
+  <link rel="stylesheet" href="css/dialogs.css">
+</head>
+<body>
+  <!-- Full-screen background -->
+  <div class="bg-layer" id="bg-layer" aria-hidden="true">
+    <img class="bg-media hidden" id="bg-image" alt="">
+    <video class="bg-media hidden" id="bg-video" muted loop autoplay playsinline></video>
+    <div class="bg-scrim"></div>
+  </div>
+
+  <!-- Snap guide lines (visible while dragging near centre) -->
+  <div class="guide-line guide-line-v" id="guide-v" aria-hidden="true"></div>
+  <div class="guide-line guide-line-h" id="guide-h" aria-hidden="true"></div>
+
+  <!-- Edit mode indicator badge -->
+  <div class="drag-badge hidden" id="drag-badge">
+    Edit mode · Drag to move · Arrow keys to nudge
+  </div>
+
+  <!-- Draggable page elements -->
+  <main class="stage" id="stage">
+    <!-- Custom decorative / media boxes layer -->
+    <div class="boxes-layer" id="boxes-layer"></div>
+
+    <!-- Direct standalone media layer (no box) -->
+    <div class="custom-media-layer" id="media-items-layer"></div>
+
+    <!-- Direct standalone text layer -->
+    <div class="custom-text-layer" id="text-items-layer"></div>
+
+    <!-- Top-right bar (Group mode: Gmail, Images, Google Apps 9-dots, Profile avatar) -->
+    <nav class="layout-item top-links" id="el-topLinks" data-element-id="topLinks" aria-label="Google links"></nav>
+
+    <!-- Individual top-right items (Free mode) -->
+    <div class="free-topbar-layer hidden" id="free-topbar-layer" aria-label="Google links"></div>
+
+    <!-- Logo -->
+    <div class="layout-item logo-container" id="el-logo" data-element-id="logo">
+      <h1 class="logo-text" id="logo-text">Orbit</h1>
+      <img class="logo-image hidden" id="logo-image" alt="Custom logo">
+    </div>
+
+    <!-- Search bar -->
+    <div class="layout-item search-container" id="el-search" data-element-id="search">
+      <form class="search-form" id="search-form" role="search" autocomplete="off">
+        <span class="search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+        </span>
+        <input
+          type="text"
+          class="search-input"
+          id="search-input"
+          placeholder="Search the web or enter a URL"
+          aria-label="Search or enter a URL"
+        >
+      </form>
+    </div>
+
+    <!-- Shortcuts row (Group mode) -->
+    <section class="layout-item shortcuts-group" id="el-shortcuts" data-element-id="shortcuts" aria-label="Shortcuts"></section>
+
+    <!-- Individual shortcuts layer (Free mode) -->
+    <div class="free-shortcuts-layer hidden" id="free-shortcuts-layer" aria-label="Shortcuts"></div>
+  </main>
+
+  <!-- Pencil button at bottom right -->
+  <button type="button" class="edit-toggle-btn" id="edit-toggle-btn" aria-label="Edit layout" title="Edit layout">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 20h9"></path>
+      <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path>
+    </svg>
+  </button>
+
+  <!-- Edit mode side panel -->
+  <aside class="editor-panel" id="editor-panel" aria-label="Layout editor" aria-hidden="true">
+    <div class="panel-header" id="panel-header" title="Drag to move panel (double-click to switch side)">
+      <div class="panel-header-top">
+        <div class="panel-header-title-wrap">
+          <span class="panel-drag-grip" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
+              <circle cx="5" cy="3.5" r="1.3"></circle>
+              <circle cx="11" cy="3.5" r="1.3"></circle>
+              <circle cx="5" cy="8" r="1.3"></circle>
+              <circle cx="11" cy="8" r="1.3"></circle>
+              <circle cx="5" cy="12.5" r="1.3"></circle>
+              <circle cx="11" cy="12.5" r="1.3"></circle>
+            </svg>
+          </span>
+          <h2 class="panel-title">Custom Imagination Tab</h2>
+        </div>
+        <div class="panel-dock-controls" role="group" aria-label="Panel position">
+          <button type="button" class="panel-dock-btn" id="panel-dock-left" title="Move panel to left" aria-label="Move panel to left">
+            <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2.5" width="14" height="13" rx="2"></rect>
+              <rect x="3.5" y="4" width="4.2" height="10" rx="1" fill="currentColor" stroke="none"></rect>
+            </svg>
+          </button>
+          <button type="button" class="panel-dock-btn is-active" id="panel-dock-right" title="Move panel to right" aria-label="Move panel to right">
+            <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2.5" width="14" height="13" rx="2"></rect>
+              <rect x="10.3" y="4" width="4.2" height="10" rx="1" fill="currentColor" stroke="none"></rect>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <p class="panel-subtitle">Drag header to move · Drag items on page.</p>
+    </div>
+
+    <!-- 3-tab switcher to avoid scrolling top to bottom -->
+    <div class="panel-tabs" role="tablist" aria-label="Customisation categories">
+      <button type="button" class="panel-tab is-active" id="tab-btn-layout" data-panel-tab="layout" role="tab" aria-selected="true" aria-controls="panel-tab-layout">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+        <span>Layout</span>
+      </button>
+      <button type="button" class="panel-tab" id="tab-btn-add" data-panel-tab="add" role="tab" aria-selected="false" aria-controls="panel-tab-add">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+          <line x1="12" y1="8" x2="12" y2="16"></line>
+          <line x1="8" y1="12" x2="16" y2="12"></line>
+        </svg>
+        <span>Add</span>
+      </button>
+      <button type="button" class="panel-tab" id="tab-btn-style" data-panel-tab="style" role="tab" aria-selected="false" aria-controls="panel-tab-style">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="13.5" cy="6.5" r="1.5"></circle>
+          <circle cx="17.5" cy="10.5" r="1.5"></circle>
+          <circle cx="8.5" cy="7.5" r="1.5"></circle>
+          <circle cx="6.5" cy="12.5" r="1.5"></circle>
+          <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.12-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"></path>
+        </svg>
+        <span>Style</span>
+      </button>
+    </div>
+
+    <div class="panel-scroll">
+      <!-- Tab 1: Layout (Elements + Shortcuts) -->
+      <div class="panel-tab-pane is-active" id="panel-tab-layout" data-tab-pane="layout" role="tabpanel" aria-labelledby="tab-btn-layout">
+        <!-- Elements show/hide and size sliders -->
+        <section class="panel-section">
+          <button type="button" class="panel-section-toggle" aria-expanded="true">
+            <span class="panel-section-title">Elements</span>
+            <span class="card-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="panel-section-body">
+            <div class="element-list" id="panel-elements-list"></div>
+          </div>
+        </section>
+
+        <!-- Shortcuts settings -->
+        <section class="panel-section">
+          <button type="button" class="panel-section-toggle" aria-expanded="true">
+            <span class="panel-section-title">Shortcuts</span>
+            <span class="card-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="panel-section-body">
+            <div class="segmented" role="group" aria-label="Shortcut layout mode">
+              <button type="button" class="segmented-btn" id="shortcut-mode-group" data-shortcut-mode="group">Group</button>
+              <button type="button" class="segmented-btn" id="shortcut-mode-free" data-shortcut-mode="free">Free</button>
+            </div>
+            <button type="button" class="btn btn-full" id="manage-shortcuts-btn">Manage shortcuts</button>
+            <div class="element-list hidden" id="panel-free-shortcuts-list"></div>
+            <div id="panel-shortcuts-shadow-slot" class="hidden"></div>
+            <button type="button" class="btn btn-full btn-subtle-reset" id="reset-shortcuts-btn">Reset shortcuts</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Tab 2: Add (Boxes + Direct Media + Text) -->
+      <div class="panel-tab-pane" id="panel-tab-add" data-tab-pane="add" role="tabpanel" aria-labelledby="tab-btn-add">
+        <!-- Custom shapes (box, circle, triangle, diamond, pentagon, hexagon, octagon, star + GIF / 30s video) -->
+        <section class="panel-section">
+          <button type="button" class="panel-section-toggle" aria-expanded="true">
+            <span class="panel-section-title">Shapes</span>
+            <span class="card-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="panel-section-body">
+            <button type="button" class="btn btn-full" id="add-box-btn">Add shape</button>
+            <input type="file" id="box-file-input" class="sr-only" multiple accept="image/*,.gif,video/mp4,video/webm,.mp4,.webm">
+            <div class="element-list" id="panel-boxes-list"></div>
+            <p class="panel-status hidden" id="box-status"></p>
+          </div>
+        </section>
+
+        <!-- Standalone image / GIF / <=30s video (directly on page, no box) -->
+        <section class="panel-section">
+          <button type="button" class="panel-section-toggle" aria-expanded="true">
+            <span class="panel-section-title">Media (no box)</span>
+            <span class="card-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="panel-section-body">
+            <button type="button" class="btn btn-full" id="add-media-btn">Add image / GIF / video</button>
+            <input type="file" id="standalone-media-file-input" class="sr-only" accept="image/*,.gif,video/mp4,video/webm,.mp4,.webm">
+            <div class="element-list" id="panel-media-items-list"></div>
+            <button type="button" class="btn btn-full btn-subtle-reset hidden" id="reset-all-media-btn">Reset all media</button>
+            <p class="panel-status hidden" id="media-items-status"></p>
+          </div>
+        </section>
+
+        <!-- Standalone editable text -->
+        <section class="panel-section">
+          <button type="button" class="panel-section-toggle" aria-expanded="true">
+            <span class="panel-section-title">Text</span>
+            <span class="card-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="panel-section-body">
+            <button type="button" class="btn btn-full" id="add-text-btn">Add text</button>
+            <div class="element-list" id="panel-text-items-list"></div>
+            <button type="button" class="btn btn-full btn-subtle-reset hidden" id="reset-all-text-btn">Reset all text</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Tab 3: Style (Logo + Background) -->
+      <div class="panel-tab-pane" id="panel-tab-style" data-tab-pane="style" role="tabpanel" aria-labelledby="tab-btn-style">
+        <!-- Logo customisation -->
+        <section class="panel-section">
+          <button type="button" class="panel-section-toggle" aria-expanded="true">
+            <span class="panel-section-title">Logo</span>
+            <span class="card-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="panel-section-body">
+            <div class="segmented" role="group" aria-label="Logo type">
+              <button type="button" class="segmented-btn" id="logo-mode-text" data-logo-mode="text">Text</button>
+              <button type="button" class="segmented-btn" id="logo-mode-image" data-logo-mode="image">Image</button>
+            </div>
+
+            <div class="panel-field" id="logo-text-controls">
+              <label class="panel-label" for="logo-text-input">Text</label>
+              <input type="text" class="panel-input" id="logo-text-input" maxlength="40" placeholder="Orbit">
+              <label class="panel-label" for="logo-color-input">Colour</label>
+              <div class="color-row">
+                <input type="color" class="color-picker" id="logo-color-input" value="#ffffff">
+                <input type="text" class="panel-input" id="logo-color-hex" maxlength="7" value="#ffffff" aria-label="Logo hex colour">
+              </div>
+            </div>
+
+            <div class="panel-field hidden" id="logo-image-controls">
+              <input type="file" id="logo-file-input" class="sr-only" accept="image/*,.gif">
+              <div class="btn-row">
+                <button type="button" class="btn" id="logo-upload-btn">Upload image</button>
+                <button type="button" class="btn btn-danger" id="logo-clear-btn">Clear</button>
+              </div>
+              <p class="file-hint" id="logo-file-hint">PNG, JPEG, WebP, SVG or GIF. Stored locally.</p>
+              <p class="panel-status hidden" id="logo-status"></p>
+            </div>
+
+            <button type="button" class="btn btn-full btn-subtle-reset" id="reset-logo-btn">Reset logo</button>
+          </div>
+        </section>
+
+        <!-- Background customisation -->
+        <section class="panel-section">
+          <button type="button" class="panel-section-toggle" aria-expanded="true">
+            <span class="panel-section-title">Background</span>
+            <span class="card-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="panel-section-body">
+            <input type="file" id="bg-file-input" class="sr-only" accept="image/*,.gif,video/mp4,video/webm,.mp4,.webm">
+            <div class="btn-row">
+              <button type="button" class="btn" id="bg-upload-btn">Upload media</button>
+              <button type="button" class="btn btn-danger" id="bg-clear-btn">Reset</button>
+            </div>
+            <p class="file-hint" id="bg-file-hint">Image, GIF, MP4 or WebM. Videos play muted and looped.</p>
+            <p class="panel-status hidden" id="bg-status"></p>
+          </div>
+        </section>
+
+        <!-- Panel appearance (Glass or Colour only) -->
+        <section class="panel-section">
+          <button type="button" class="panel-section-toggle" aria-expanded="true">
+            <span class="panel-section-title">Panel style</span>
+            <span class="card-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="panel-section-body">
+            <div class="segmented" role="group" aria-label="Panel style mode">
+              <button type="button" class="segmented-btn" id="panel-style-glass">Glass</button>
+              <button type="button" class="segmented-btn" id="panel-style-colour">Colour</button>
+            </div>
+
+            <div class="element-slider-row hidden" id="panel-blur-row">
+              <span class="box-slider-label">Blur</span>
+              <input type="range" class="element-slider" id="panel-blur-slider" min="0" max="32" step="1" value="18" aria-label="Panel blur">
+              <span class="element-slider-value" id="panel-blur-value">18px</span>
+            </div>
+
+            <div class="color-row">
+              <input type="color" class="color-picker" id="panel-color-input" value="#14171d" aria-label="Panel colour">
+              <input type="text" class="panel-input" id="panel-color-hex" maxlength="7" value="#14171d" placeholder="#14171d" aria-label="Panel hex colour">
+              <button type="button" class="btn link-clear-btn hidden" id="panel-color-reset-btn">Reset</button>
+            </div>
+
+            <div class="element-slider-row" id="panel-opacity-row">
+              <span class="box-slider-label">Opacity</span>
+              <input type="range" class="element-slider" id="panel-opacity-slider" min="0" max="100" step="1" value="94" aria-label="Panel opacity">
+              <span class="element-slider-value" id="panel-opacity-value">94%</span>
+            </div>
+
+            <button type="button" class="btn btn-full btn-subtle-reset" id="reset-panel-style-btn">Reset panel style</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="panel-footer">
+      <div class="panel-footer-row">
+        <button type="button" class="btn" id="editor-cancel-btn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="editor-save-btn">Save</button>
+      </div>
+      <button type="button" class="btn btn-danger btn-full" id="editor-reset-btn">Reset layout</button>
+    </div>
+  </aside>
+
+  <!-- In-page Shortcuts modal dialog -->
+  <div class="dialog-backdrop hidden" id="shortcut-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="shortcut-dialog-title">
+    <div class="dialog-card">
+      <div class="dialog-header">
+        <h2 class="dialog-title" id="shortcut-dialog-title">Shortcuts</h2>
+        <button type="button" class="dialog-close-btn" id="shortcut-dialog-close" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="dialog-body" id="shortcut-dialog-body"></div>
+    </div>
+  </div>
+
+  <!-- Hidden file input for profile avatar upload -->
+  <input type="file" id="avatar-file-input" class="sr-only" accept="image/*,.gif">
+
+  <!-- Google Apps (9-dots) launcher popover -->
+  <div class="topbar-popover hidden" id="apps-popover" role="menu" aria-label="Google apps"></div>
+
+  <!-- Google Account / Profile popover -->
+  <div class="topbar-popover profile-popover hidden" id="profile-popover" role="dialog" aria-label="Google account"></div>
+
+  <!-- In-page Profile Edit dialog (tapped via pencil badge inside Profile menu) -->
+  <div class="dialog-backdrop hidden" id="profile-edit-backdrop" role="dialog" aria-modal="true" aria-labelledby="profile-edit-title">
+    <div class="dialog-card">
+      <div class="dialog-header">
+        <h2 class="dialog-title" id="profile-edit-title">Edit profile</h2>
+        <button type="button" class="dialog-close-btn" id="profile-edit-close" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="dialog-body" id="profile-edit-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/media.js"></script>
+  <script src="js/topbar.js"></script>
+  <script src="js/boxes.js"></script>
+  <script src="js/items.js"></script>
+  <script src="js/shortcuts.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
